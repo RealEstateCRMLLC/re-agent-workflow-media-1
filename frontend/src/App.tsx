@@ -10,6 +10,10 @@ interface Job {
   createdAt: string;
 }
 
+// Vite `base` is the nginx mount path '/media-workflow/' (see vite.config.ts).
+// Every API/socket URL must be prefixed with it or it resolves against the site root.
+const BASE = import.meta.env.BASE_URL;
+
 interface DiscoveredFolder {
   name: string;
   path: string;
@@ -21,18 +25,18 @@ function App() {
 
   useEffect(() => {
     // Fetch initial state
-    fetch('/api/jobs')
+    fetch(BASE + 'api/jobs')
       .then(res => res.json())
       .then(data => setJobs(data))
       .catch(console.error);
 
-    fetch('/api/discover')
+    fetch(BASE + 'api/discover')
       .then(res => res.json())
       .then(data => setFolders(data))
       .catch(console.error);
 
     // Socket Setup
-    const socket: Socket = io();
+    const socket: Socket = io({ path: BASE + 'socket.io' });
 
     socket.on('job_update', (updatedJob: Job) => {
       setJobs(prevJobs => {
@@ -56,7 +60,7 @@ function App() {
     if (!window.confirm(`Start processing media for "${address}"?`)) return;
 
     try {
-      const response = await fetch('/webhook/crm', {
+      const response = await fetch(BASE + 'webhook/crm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -82,7 +86,7 @@ function App() {
     if (!window.confirm(`Are you sure you want to retry job ${jobId}?`)) return;
 
     try {
-      const response = await fetch(`/api/jobs/${jobId}/retry`, {
+      const response = await fetch(`${BASE}api/jobs/${jobId}/retry`, {
         method: 'POST'
       });
 
